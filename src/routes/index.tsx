@@ -1,8 +1,24 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+
+import { supabase } from "../integrations/supabase/client";
+import { getRoleHome } from "../lib/auth-routing";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  ssr: false,
+  beforeLoad: async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) throw redirect({ to: "/login", replace: true });
+
+    const { data: role, error } = await supabase.rpc("my_role");
+    if (error) throw redirect({ to: "/login", replace: true });
+
+    throw redirect({ to: getRoleHome(role), replace: true });
+  },
   head: () => ({
     meta: [
       { title: "Vehicle Logbook" },
@@ -19,20 +35,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: () => null,
 });
-
-function Index() {
-  return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col bg-background">
-      <header className="flex min-h-16 items-center bg-primary px-5 text-primary-foreground">
-        <p className="text-lg font-semibold tracking-tight">Vehicle Logbook</p>
-      </header>
-      <main className="flex flex-1 items-center justify-center px-6 py-12">
-        <h1 className="text-center text-xl font-medium tracking-tight text-foreground">
-          Setup in progress
-        </h1>
-      </main>
-    </div>
-  );
-}
