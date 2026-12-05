@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated")({
       throw new Error("We could not load your profile. Please try again.");
     }
 
-    return { fullName: profile.full_name, role };
+    return { fullName: profile.full_name, role, userId: user.id };
   },
   component: () => <Outlet />,
 });
