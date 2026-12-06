@@ -4,6 +4,7 @@ import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { CorrectionsList } from "../components/admin/corrections-list";
 import { MoneyTab } from "../components/admin/money-tab";
 import { MonthlyTab } from "../components/admin/monthly-tab";
+import { SetupTab } from "../components/admin/setup-tab";
 import { FuelReviewCard, LogReviewCard } from "../components/admin/review-cards";
 import { useReviewQueue, useTodayStatus } from "../components/admin/use-admin-data";
 import { LogoutButton, VehicleLogbookShell } from "../components/vehicle-logbook-shell";
@@ -24,7 +25,7 @@ const authenticatedRoute = getRouteApi("/_authenticated");
 function DashboardPage() {
   const { fullName, role, userId } = authenticatedRoute.useRouteContext();
   const canReview = role === "admin";
-  const [tab, setTab] = useState<"today" | "monthly" | "money">("today");
+  const [tab, setTab] = useState<"today" | "monthly" | "money" | "setup">("today");
   const today = useTodayStatus();
   const queue = useReviewQueue();
   const toCheck = queue.data
@@ -42,32 +43,39 @@ function DashboardPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="tablist">
+        <div
+          className={`grid gap-1 rounded-lg bg-muted p-1 ${canReview ? "grid-cols-4" : "grid-cols-3"}`}
+          role="tablist"
+        >
           {(
             [
               ["today", "Today"],
               ["monthly", "Monthly"],
               ["money", "Money"],
+              ["setup", "Setup"],
             ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`h-10 rounded-md text-sm font-medium ${
-                tab === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-              }`}
-            >
-              {label}
-              {key === "today" && toCheck > 0 && ` (${toCheck})`}
-            </button>
-          ))}
+          )
+            .filter(([key]) => key !== "setup" || canReview)
+            .map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setTab(key)}
+                className={`h-10 rounded-md text-sm font-medium ${
+                  tab === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+                }`}
+              >
+                {label}
+                {key === "today" && toCheck > 0 && ` (${toCheck})`}
+              </button>
+            ))}
         </div>
 
         {tab === "monthly" && <MonthlyTab />}
         {tab === "money" && <MoneyTab canEdit={canReview} />}
+        {tab === "setup" && canReview && <SetupTab myId={userId} />}
         {tab === "today" && (
           <>
             <CorrectionsList userId={userId} canReview={canReview} />
