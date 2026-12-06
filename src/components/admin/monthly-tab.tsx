@@ -1,24 +1,41 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "../../integrations/supabase/client";
 import { monthLabel, rupees } from "../../lib/money";
+
+type DteRow = {
+  vehicle_id: string;
+  month: string;
+  km_per_litre: number | null;
+  rupees_per_km: number | null;
+};
 
 function useMonthly() {
   return useQuery({
     queryKey: ["admin-monthly"],
     queryFn: async () => {
-      const [summary, vehicles] = await Promise.all([
+      // v_dte_mileage comes from SQL script 4 and is not in the generated types yet.
+      const untyped = supabase as unknown as SupabaseClient;
+      const [summary, vehicles, dte] = await Promise.all([
         supabase.from("v_monthly_summary").select("*").order("month", { ascending: false }),
         supabase.from("vehicles").select("id, name"),
+        untyped.from("v_dte_mileage").select("vehicle_id, month, km_per_litre, rupees_per_km"),
       ]);
+      const dteRows = (dte.error ? [] : (dte.data ?? [])) as DteRow[];
       if (summary.error) throw summary.error;
       if (vehicles.error) throw vehicles.error;
       const names = new Map((vehicles.data ?? []).map((v) => [v.id, v.name]));
-      return (summary.data ?? []).map((r) => ({
-        ...r,
-        vehicle_name: names.get(r.vehicle_id ?? "") ?? "Vehicle",
-      }));
+      return (summary.data ?? []).map((r) => {
+        const d = dteRows.find((x) => x.vehicle_id === r.vehicle_id && x.month === r.month);
+        return {
+          ...r,
+          vehicle_name: names.get(r.vehicle_id ?? "") ?? "Vehicle",
+          dte_km_per_litre: d?.km_per_litre ?? null,
+          rupees_per_km: d?.rupees_per_km ?? null,
+        };
+      });
     },
   });
 }
@@ -75,11 +92,29 @@ export function MonthlyTab() {
               value={r.avg_daily_km !== null ? `${r.avg_daily_km} km` : "–"}
             />
             <Stat
-              label="Mileage"
-              value={r.km_per_litre !== null ? `${r.km_per_litre} km/L` : "Need 2 full tanks"}
+              label={
+                r.km_per_litre !== null
+                  ? "Mileage (full tanks)"
+                  : r.dte_km_per_litre !== null
+                    ? "Mileage (DTE estimate)"
+                    : "Mileage"
+              }
+              value={
+                r.km_per_litre !== null
+                  ? `${r.km_per_litre} km/L`
+                  : r.dte_km_per_litre !== null
+                    ? `${r.dte_km_per_litre} km/L`
+                    : "Not enough data"
+              }
             />
             <Stat label="Fuel" value={`${Number(r.litres ?? 0)} L`} />
             <Stat label="Fuel cost" value={rupees(r.fuel_spend_inr)} />
+            {r.rupees_per_km !== null && (
+              <Stat label="Fuel cost per km" value={rupees(r.rupees_per_km)} />
+            )}
+            {r.km_per_litre !== null && r.dte_km_per_litre !== null && (
+              <Stat label="DTE estimate" value={`${r.dte_km_per_litre} km/L`} />
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
             Odometer {r.opening_km?.toLocaleString("en-IN") ?? "–"} →{" "}
@@ -97,7 +132,9 @@ export function MonthlyTab() {
         </div>
       ))}
       <p className="text-xs text-muted-foreground">
-        Mileage is counted only between two full-tank fills, so it appears once there are two.
+        Mileage uses two full-tank fills when there are any. Otherwise it is worked out from the DTE
+        readings (km driven + DTE at the end − DTE at the start) ÷ litres bought, which needs DTE at
+        the start and end of the month and at least 50 km and 5 litres.
       </p>
     </div>
   );

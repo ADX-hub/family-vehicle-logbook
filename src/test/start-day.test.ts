@@ -4,7 +4,7 @@ import { istDate, istMonth, istYesterday } from "../lib/ist-date";
 import { buildPhotoPath } from "../lib/photo";
 import { cleanPlaces, validateEndDay } from "../lib/end-day";
 import { cleanDecimal, filledAtFor, pricePerLitre, validateFuel } from "../lib/fuel";
-import { explainSaveError, validateStartDay } from "../lib/start-day";
+import { dteValue, explainSaveError, validateDte, validateStartDay } from "../lib/start-day";
 
 describe("India dates", () => {
   it("uses the India date, not UTC, after 6:30 PM UTC", () => {
@@ -90,5 +90,15 @@ describe("fuel form", () => {
   });
   it("stores yesterday's fill at midday India time", () => {
     expect(filledAtFor("yesterday", "2026-12-05")).toBe("2026-12-05T06:30:00.000Z");
+  });
+});
+
+describe("DTE reading", () => {
+  it("is optional but must be a sensible number", () => {
+    expect(validateDte("")).toBeNull();
+    expect(validateDte("200")).toBeNull();
+    expect(validateDte("2500")).toMatch(/DTE/);
+    expect(dteValue("")).toBeNull();
+    expect(dteValue("350")).toBe(350);
   });
 });

@@ -38,3 +38,15 @@ export function explainSaveError(err: unknown): { message: string; offline: bool
   // Messages raised by the database rules are already written for people.
   return { message: text || "Could not save. Please try again.", offline: false };
 }
+
+/** DTE is optional: blank is fine, otherwise a whole number up to 2000 km. */
+export function validateDte(dte: string): string | null {
+  const t = dte.trim();
+  if (t === "") return null;
+  if (!/^\d{1,4}$/.test(t) || Number(t) > 2000) {
+    return "DTE should be a whole number of km (0-2000), or blank. / DTE পুরো সংখ্যায় (০-২০০০) লিখুন, বা খালি রাখুন।";
+  }
+  return null;
+}
+
+export const dteValue = (dte: string): number | null => (dte.trim() === "" ? null : Number(dte));

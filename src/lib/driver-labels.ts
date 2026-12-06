@@ -40,6 +40,9 @@ export const L = {
   recentFuel: "Recent fuel / সাম্প্রতিক তেল",
   moneyReceived: "Money received / পাওয়া টাকা",
   iReceived: "I received this / আমি টাকা পেয়েছি",
+  dte: "DTE km (distance to empty) / DTE কিমি (তেল শেষ হতে বাকি)",
+  dteHint:
+    "Shown next to the odometer. Leave blank if it shows ---. / মিটারের পাশে দেখা যায়। --- দেখালে খালি রাখুন।",
   requestCorrection: "Request correction / সংশোধনের অনুরোধ",
   reason: "Reason / কারণ",
   correctValueHint: "Fill only the numbers that are wrong. / শুধু ভুল সংখ্যাগুলো লিখুন।",

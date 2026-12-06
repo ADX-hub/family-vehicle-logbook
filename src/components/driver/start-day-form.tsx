@@ -5,7 +5,10 @@ import { supabase } from "../../integrations/supabase/client";
 import { L } from "../../lib/driver-labels";
 import { formatLogDate } from "../../lib/ist-date";
 import { uploadPhoto } from "../../lib/photo";
-import { explainSaveError, validateStartDay } from "../../lib/start-day";
+import { dteValue, explainSaveError, validateDte, validateStartDay } from "../../lib/start-day";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { TablesInsert } from "../../integrations/supabase/types";
+import { DteInput } from "./dte-input";
 import { PhotoPicker } from "./photo-picker";
 
 type Props = {
@@ -47,6 +50,7 @@ export function StartDayForm({
   const queryClient = useQueryClient();
   const [logDate, setLogDate] = useState(today);
   const [km, setKm] = useState(() => readDraft(vehicleId));
+  const [dte, setDte] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,20 +62,25 @@ export function StartDayForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const problem = validateStartDay({ km, hasPhoto: !!photo });
+    const problem = validateStartDay({ km, hasPhoto: !!photo }) ?? validateDte(dte);
     if (problem) return setError(problem);
 
     setSaving(true);
     setError(null);
     try {
       const path = await uploadPhoto(userId, photo!);
-      const { error: insertError } = await supabase.from("daily_logs").insert({
+      // start_dte_km is added by SQL script 4; typed loosely until the generated types catch up.
+      const row: TablesInsert<"daily_logs"> & { start_dte_km: number | null } = {
         vehicle_id: vehicleId,
         driver_id: userId,
         log_date: logDate,
         start_km: kmNumber,
         start_photo_path: path,
-      });
+        start_dte_km: dteValue(dte),
+      };
+      const { error: insertError } = await (supabase as unknown as SupabaseClient)
+        .from("daily_logs")
+        .insert(row);
       if (insertError) throw insertError;
       writeDraft(vehicleId, "");
       await queryClient.invalidateQueries({ queryKey: ["recent-days", vehicleId] });
@@ -135,6 +144,8 @@ export function StartDayForm({
           </p>
         )}
       </div>
+
+      <DteInput id="start-dte" value={dte} onChange={setDte} />
 
       <PhotoPicker photo={photo} onChange={setPhoto} />
 

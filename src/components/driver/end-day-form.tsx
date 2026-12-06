@@ -5,11 +5,14 @@ import { supabase } from "../../integrations/supabase/client";
 import { L } from "../../lib/driver-labels";
 import { cleanPlaces, validateEndDay } from "../../lib/end-day";
 import { uploadPhoto } from "../../lib/photo";
-import { explainSaveError } from "../../lib/start-day";
+import { dteValue, explainSaveError, validateDte } from "../../lib/start-day";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { TablesUpdate } from "../../integrations/supabase/types";
+import { DteInput } from "./dte-input";
 import { PhotoPicker } from "./photo-picker";
 import { useRecentPlaces, type DayLog } from "./use-driver-day";
 
-type Draft = { km: string; places: string[]; remarks: string };
+type Draft = { km: string; dte: string; places: string[]; remarks: string };
 const draftKey = (logId: string) => `end-day-draft:${logId}`;
 
 function readDraft(logId: string): Draft {
@@ -19,6 +22,7 @@ function readDraft(logId: string): Draft {
       const d = JSON.parse(raw) as Partial<Draft>;
       return {
         km: typeof d.km === "string" ? d.km : "",
+        dte: typeof d.dte === "string" ? d.dte : "",
         places: Array.isArray(d.places) && d.places.length ? d.places.map(String) : [""],
         remarks: typeof d.remarks === "string" ? d.remarks : "",
       };
@@ -26,7 +30,7 @@ function readDraft(logId: string): Draft {
   } catch {
     // Storage blocked or damaged: start fresh.
   }
-  return { km: "", places: [""], remarks: "" };
+  return { km: "", dte: "", places: [""], remarks: "" };
 }
 
 function writeDraft(logId: string, draft: Draft | null) {
@@ -71,12 +75,23 @@ export function EndDayForm({ log, userId, vehicleId, dailyKmAlert, onCancel }: P
       hasPhoto: !!photo,
       places: draft.places,
     });
-    if (problem) return setError(problem);
+    const problem2 = problem ?? validateDte(draft.dte);
+    if (problem2) return setError(problem2);
 
     setSaving(true);
     setError(null);
     try {
       const path = await uploadPhoto(userId, photo!);
+      const dte = dteValue(draft.dte);
+      if (dte !== null) {
+        // end_dte_km is added by SQL script 4; set it while the day is still open.
+        const patch: TablesUpdate<"daily_logs"> & { end_dte_km: number } = { end_dte_km: dte };
+        const { error: dteError } = await (supabase as unknown as SupabaseClient)
+          .from("daily_logs")
+          .update(patch)
+          .eq("id", log.id);
+        if (dteError) throw dteError;
+      }
       const remarks = draft.remarks.trim();
       const { error: rpcError } = await supabase.rpc("end_day", {
         p_log_id: log.id,
@@ -128,6 +143,12 @@ export function EndDayForm({ log, userId, vehicleId, dailyKmAlert, onCancel }: P
           </p>
         )}
       </div>
+
+      <DteInput
+        id={`end-dte-${log.id}`}
+        value={draft.dte}
+        onChange={(v) => setDraft((d) => ({ ...d, dte: v }))}
+      />
 
       <PhotoPicker photo={photo} onChange={setPhoto} />
 
