@@ -25,6 +25,12 @@ function DriverPage() {
   const [chosenId, setChosenId] = useState<string | undefined>();
   const vehicleId = chosenId ?? vehicles.data?.[0]?.id;
   const days = useRecentDays(vehicleId);
+  const vehicle = vehicles.data?.find((v) => v.id === vehicleId);
+  const cardProps = {
+    userId,
+    vehicleId: vehicleId ?? "",
+    dailyKmAlert: vehicle?.daily_km_alert ?? 300,
+  };
 
   return (
     <VehicleLogbookShell>
@@ -61,7 +67,7 @@ function DriverPage() {
         )}
         {days.data && vehicleId && (
           <>
-            {days.data.todayLog && <DayCard log={days.data.todayLog} isToday />}
+            {days.data.todayLog && <DayCard log={days.data.todayLog} isToday {...cardProps} />}
             {!days.data.todayLog && (
               <StartDayForm
                 key={vehicleId}
@@ -73,7 +79,9 @@ function DriverPage() {
                 lastReading={days.data.lastReading}
               />
             )}
-            {days.data.yesterdayLog && <DayCard log={days.data.yesterdayLog} isToday={false} />}
+            {days.data.yesterdayLog && (
+              <DayCard log={days.data.yesterdayLog} isToday={false} {...cardProps} />
+            )}
           </>
         )}
 

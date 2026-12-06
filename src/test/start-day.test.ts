@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { istDate, istMonth, istYesterday } from "../lib/ist-date";
 import { buildPhotoPath } from "../lib/photo";
+import { cleanPlaces, validateEndDay } from "../lib/end-day";
 import { explainSaveError, validateStartDay } from "../lib/start-day";
 
 describe("India dates", () => {
@@ -37,5 +38,25 @@ describe("start day form checks", () => {
       explainSaveError({ code: "P0001", message: "Drivers can only log today or yesterday." })
         .message,
     ).toBe("Drivers can only log today or yesterday.");
+  });
+});
+
+describe("end day form checks", () => {
+  const base = {
+    startKm: 19591,
+    km: "19650",
+    hasPhoto: true,
+    places: ["Office", " Agartala ", ""],
+  };
+  it("accepts a valid entry and tidies places", () => {
+    expect(validateEndDay(base)).toBeNull();
+    expect(cleanPlaces(base.places)).toEqual(["Office", "Agartala"]);
+  });
+  it("rejects end km below start km", () => {
+    expect(validateEndDay({ ...base, km: "19500" })).toMatch(/less than start/);
+  });
+  it("needs a photo and a place", () => {
+    expect(validateEndDay({ ...base, hasPhoto: false })).toMatch(/photo/);
+    expect(validateEndDay({ ...base, places: ["  ", ""] })).toMatch(/at least one place/);
   });
 });

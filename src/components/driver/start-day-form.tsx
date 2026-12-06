@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { supabase } from "../../integrations/supabase/client";
@@ -6,6 +6,7 @@ import { L } from "../../lib/driver-labels";
 import { formatLogDate } from "../../lib/ist-date";
 import { uploadPhoto } from "../../lib/photo";
 import { explainSaveError, validateStartDay } from "../../lib/start-day";
+import { PhotoPicker } from "./photo-picker";
 
 type Props = {
   userId: string;
@@ -44,21 +45,13 @@ export function StartDayForm({
   lastReading,
 }: Props) {
   const queryClient = useQueryClient();
-  const fileInput = useRef<HTMLInputElement>(null);
   const [logDate, setLogDate] = useState(today);
   const [km, setKm] = useState(() => readDraft(vehicleId));
   const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => writeDraft(vehicleId, km), [vehicleId, km]);
-  useEffect(() => {
-    if (!photo) return setPreview(null);
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
 
   const kmNumber = Number(km);
   const belowLast = lastReading !== null && km !== "" && kmNumber < lastReading;
@@ -143,30 +136,7 @@ export function StartDayForm({
         )}
       </div>
 
-      <div className="space-y-2">
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-        />
-        {preview && (
-          <img
-            src={preview}
-            alt="Odometer photo"
-            className="max-h-64 w-full rounded-lg object-contain bg-muted"
-          />
-        )}
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          className="inline-flex h-12 w-full items-center justify-center rounded-lg border border-input bg-background px-4 text-base font-medium text-foreground"
-        >
-          📷 {photo ? L.retakePhoto : L.takePhoto}
-        </button>
-      </div>
+      <PhotoPicker photo={photo} onChange={setPhoto} />
 
       {error && (
         <p

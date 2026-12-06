@@ -19,6 +19,13 @@ export const L = {
   dayStarted: "Day started / দিন শুরু হয়েছে",
   startKm: "Start km / শুরুর কিমি",
   lastReading: "Last reading / শেষ রিডিং",
+  endKm: "End km / শেষের কিমি",
+  placesVisited: "Places visited / কোথায় কোথায় গেলেন",
+  addPlace: "Add place / জায়গা যোগ করুন",
+  remarks: "Remarks / মন্তব্য",
+  distanceToday: "Distance today / আজকের দূরত্ব",
+  cancel: "Cancel / বাতিল",
+  remove: "Remove / মুছুন",
 } as const;
 
 export type RecordStatus = "in_progress" | "submitted" | "verified" | "needs_correction";

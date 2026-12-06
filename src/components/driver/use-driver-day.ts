@@ -4,7 +4,7 @@ import { supabase } from "../../integrations/supabase/client";
 import { istDate, istYesterday } from "../../lib/ist-date";
 import type { RecordStatus } from "../../lib/driver-labels";
 
-export type DriverVehicle = { id: string; name: string };
+export type DriverVehicle = { id: string; name: string; daily_km_alert: number };
 export type DayLog = {
   id: string;
   log_date: string;
@@ -20,7 +20,7 @@ export function useMyVehicles() {
     queryFn: async (): Promise<DriverVehicle[]> => {
       const { data, error } = await supabase
         .from("vehicles")
-        .select("id, name")
+        .select("id, name, daily_km_alert")
         .eq("is_active", true)
         .order("name");
       if (error) throw error;
@@ -62,6 +62,30 @@ export function useRecentDays(vehicleId: string | undefined) {
         yesterdayLog: logs.find((l) => l.log_date === yesterday) ?? null,
         lastReading: last.data ? (last.data.end_km ?? last.data.start_km) : null,
       };
+    },
+  });
+}
+
+/** Places this driver used recently, most used first, for quick suggestions. */
+export function useRecentPlaces() {
+  return useQuery({
+    queryKey: ["recent-places"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase
+        .from("daily_log_locations")
+        .select("place_name")
+        .order("id")
+        .limit(500);
+      if (error) throw error;
+      const counts = new Map<string, number>();
+      for (const row of data ?? []) {
+        counts.set(row.place_name, (counts.get(row.place_name) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => name)
+        .slice(0, 40);
     },
   });
 }

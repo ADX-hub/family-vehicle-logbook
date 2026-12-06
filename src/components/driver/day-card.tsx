@@ -1,10 +1,23 @@
+import { useState } from "react";
+
 import { L, statusLabel } from "../../lib/driver-labels";
 import { formatLogDate } from "../../lib/ist-date";
+import { EndDayForm } from "./end-day-form";
 import type { DayLog } from "./use-driver-day";
 
-export function DayCard({ log, isToday }: { log: DayLog; isToday: boolean }) {
+type Props = {
+  log: DayLog;
+  isToday: boolean;
+  userId: string;
+  vehicleId: string;
+  dailyKmAlert: number;
+};
+
+export function DayCard({ log, isToday, userId, vehicleId, dailyKmAlert }: Props) {
+  const [ending, setEnding] = useState(false);
+
   return (
-    <div className="space-y-2 rounded-xl border border-border p-4">
+    <div className="space-y-3 rounded-xl border border-border p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold text-foreground">
           {isToday ? L.today : L.yesterday}{" "}
@@ -24,8 +37,23 @@ export function DayCard({ log, isToday }: { log: DayLog; isToday: boolean }) {
           </>
         )}
       </p>
-      {log.status === "in_progress" && (
-        <p className="text-sm text-muted-foreground">{L.endDay}: coming next</p>
+      {log.status === "in_progress" && !ending && (
+        <button
+          type="button"
+          onClick={() => setEnding(true)}
+          className="h-14 w-full rounded-lg bg-primary text-lg font-semibold text-primary-foreground"
+        >
+          {L.endDay}
+        </button>
+      )}
+      {log.status === "in_progress" && ending && (
+        <EndDayForm
+          log={log}
+          userId={userId}
+          vehicleId={vehicleId}
+          dailyKmAlert={dailyKmAlert}
+          onCancel={() => setEnding(false)}
+        />
       )}
     </div>
   );
