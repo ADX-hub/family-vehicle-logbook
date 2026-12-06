@@ -138,6 +138,7 @@ function PersonCard({
     onSettled: refresh,
   });
   const err = save.error ?? assign.error;
+  const phoneBad = phone.trim() !== "" && !/^[0-9+ ]{10,15}$/.test(phone.trim());
   const nameChanged = name.trim() !== person.full_name || phone.trim() !== (person.phone ?? "");
 
   return (
@@ -170,10 +171,13 @@ function PersonCard({
           aria-label="Phone"
         />
       </div>
+      {phoneBad && (
+        <p className="text-sm text-destructive">Phone needs 10 to 15 digits, or leave it blank.</p>
+      )}
       {nameChanged && (
         <button
           type="button"
-          disabled={save.isPending || name.trim().length < 2}
+          disabled={save.isPending || name.trim().length < 2 || phoneBad}
           onClick={() => save.mutate({ full_name: name.trim(), phone: phone.trim() || null })}
           className="h-10 w-full rounded-lg border border-input text-sm font-medium"
         >
