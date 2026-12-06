@@ -26,6 +26,18 @@ export const L = {
   distanceToday: "Distance today / আজকের দূরত্ব",
   cancel: "Cancel / বাতিল",
   remove: "Remove / মুছুন",
+  addFuel: "Add fuel / তেল ভরার হিসাব",
+  litres: "Litres / লিটার",
+  amount: "Amount (₹) / টাকা (₹)",
+  pricePerLitre: "Price per litre / প্রতি লিটারের দাম",
+  pumpName: "Pump name / পাম্পের নাম",
+  receiptPhoto: "Take receipt photo / রসিদের ছবি তুলুন",
+  fullTank: "Full tank? / ফুল ট্যাঙ্ক?",
+  fullTankHint:
+    "Tick only if filled until the pump stopped by itself. / পাম্প নিজে থেকে থামা পর্যন্ত ভরলে টিক দিন।",
+  paidFromMyCash: "Paid from my cash / নিজের হাতের টাকায়",
+  ownerPaid: "Owner paid directly / মালিক সরাসরি দিয়েছেন",
+  recentFuel: "Recent fuel / সাম্প্রতিক তেল",
 } as const;
 
 export type RecordStatus = "in_progress" | "submitted" | "verified" | "needs_correction";

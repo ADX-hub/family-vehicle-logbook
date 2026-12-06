@@ -6,9 +6,13 @@ import { L } from "../../lib/driver-labels";
 export function PhotoPicker({
   photo,
   onChange,
+  label = L.takePhoto,
+  alt = "Odometer photo",
 }: {
   photo: File | null;
   onChange: (f: File | null) => void;
+  label?: string;
+  alt?: string;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -33,7 +37,7 @@ export function PhotoPicker({
       {preview && (
         <img
           src={preview}
-          alt="Odometer photo"
+          alt={alt}
           className="max-h-64 w-full rounded-lg bg-muted object-contain"
         />
       )}
@@ -42,7 +46,7 @@ export function PhotoPicker({
         onClick={() => fileInput.current?.click()}
         className="inline-flex h-12 w-full items-center justify-center rounded-lg border border-input bg-background px-4 text-base font-medium text-foreground"
       >
-        📷 {photo ? L.retakePhoto : L.takePhoto}
+        📷 {photo ? L.retakePhoto : label}
       </button>
     </div>
   );

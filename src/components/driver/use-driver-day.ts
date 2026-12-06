@@ -4,7 +4,12 @@ import { supabase } from "../../integrations/supabase/client";
 import { istDate, istYesterday } from "../../lib/ist-date";
 import type { RecordStatus } from "../../lib/driver-labels";
 
-export type DriverVehicle = { id: string; name: string; daily_km_alert: number };
+export type DriverVehicle = {
+  id: string;
+  name: string;
+  daily_km_alert: number;
+  tank_capacity_l: number | null;
+};
 export type DayLog = {
   id: string;
   log_date: string;
@@ -20,7 +25,7 @@ export function useMyVehicles() {
     queryFn: async (): Promise<DriverVehicle[]> => {
       const { data, error } = await supabase
         .from("vehicles")
-        .select("id, name, daily_km_alert")
+        .select("id, name, daily_km_alert, tank_capacity_l")
         .eq("is_active", true)
         .order("name");
       if (error) throw error;
@@ -86,6 +91,34 @@ export function useRecentPlaces() {
         .sort((a, b) => b[1] - a[1])
         .map(([name]) => name)
         .slice(0, 40);
+    },
+  });
+}
+
+export type FuelRow = {
+  id: string;
+  filled_at: string;
+  litres: number;
+  amount_inr: number;
+  odometer_km: number;
+  is_full_tank: boolean;
+  status: RecordStatus;
+};
+
+/** This driver's last few fuel entries for one vehicle. */
+export function useRecentFuel(vehicleId: string | undefined) {
+  return useQuery({
+    queryKey: ["recent-fuel", vehicleId],
+    enabled: !!vehicleId,
+    queryFn: async (): Promise<FuelRow[]> => {
+      const { data, error } = await supabase
+        .from("fuel_records")
+        .select("id, filled_at, litres, amount_inr, odometer_km, is_full_tank, status")
+        .eq("vehicle_id", vehicleId!)
+        .order("filled_at", { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return (data ?? []) as FuelRow[];
     },
   });
 }

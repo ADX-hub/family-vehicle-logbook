@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
 import { DayCard } from "../components/driver/day-card";
+import { FuelSection } from "../components/driver/fuel-section";
 import { StartDayForm } from "../components/driver/start-day-form";
 import { useMyVehicles, useRecentDays } from "../components/driver/use-driver-day";
 import { LogoutButton, VehicleLogbookShell } from "../components/vehicle-logbook-shell";
@@ -82,6 +83,14 @@ function DriverPage() {
             {days.data.yesterdayLog && (
               <DayCard log={days.data.yesterdayLog} isToday={false} {...cardProps} />
             )}
+            <FuelSection
+              key={`fuel-${vehicleId}`}
+              userId={userId}
+              vehicleId={vehicleId}
+              yesterday={days.data.yesterday}
+              tankCapacity={vehicle?.tank_capacity_l ?? null}
+              lastReading={days.data.lastReading}
+            />
           </>
         )}
 

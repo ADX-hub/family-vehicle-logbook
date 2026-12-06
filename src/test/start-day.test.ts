@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { istDate, istMonth, istYesterday } from "../lib/ist-date";
 import { buildPhotoPath } from "../lib/photo";
 import { cleanPlaces, validateEndDay } from "../lib/end-day";
+import { cleanDecimal, filledAtFor, pricePerLitre, validateFuel } from "../lib/fuel";
 import { explainSaveError, validateStartDay } from "../lib/start-day";
 
 describe("India dates", () => {
@@ -58,5 +59,36 @@ describe("end day form checks", () => {
   it("needs a photo and a place", () => {
     expect(validateEndDay({ ...base, hasPhoto: false })).toMatch(/photo/);
     expect(validateEndDay({ ...base, places: ["  ", ""] })).toMatch(/at least one place/);
+  });
+});
+
+describe("fuel form", () => {
+  const ok = {
+    litres: "35.5",
+    amount: "3290",
+    odometer: "19650",
+    hasPhoto: true,
+    tankCapacity: 50,
+  };
+  it("works out price per litre", () => {
+    expect(pricePerLitre("35.5", "3290")).toBe(92.68);
+    expect(pricePerLitre("", "3290")).toBeNull();
+  });
+  it("price x litres stays within the database's 2% bill check", () => {
+    const p = pricePerLitre("35.5", "3290")!;
+    expect(Math.abs(35.5 * p - 3290)).toBeLessThanOrEqual(Math.max(5, 3290 * 0.02));
+  });
+  it("cleans typed numbers", () => {
+    expect(cleanDecimal("3,290.555")).toBe("3290.55");
+    expect(cleanDecimal("1.2.3")).toBe("1.23");
+  });
+  it("accepts a valid fill and rejects mistakes", () => {
+    expect(validateFuel(ok)).toBeNull();
+    expect(validateFuel({ ...ok, litres: "80" })).toMatch(/tank holds/);
+    expect(validateFuel({ ...ok, amount: "329" })).toMatch(/Price per litre/);
+    expect(validateFuel({ ...ok, hasPhoto: false })).toMatch(/receipt photo/);
+  });
+  it("stores yesterday's fill at midday India time", () => {
+    expect(filledAtFor("yesterday", "2026-12-05")).toBe("2026-12-05T06:30:00.000Z");
   });
 });
