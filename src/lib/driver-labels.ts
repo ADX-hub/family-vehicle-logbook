@@ -38,6 +38,9 @@ export const L = {
   paidFromMyCash: "Paid from my cash / নিজের হাতের টাকায়",
   ownerPaid: "Owner paid directly / মালিক সরাসরি দিয়েছেন",
   recentFuel: "Recent fuel / সাম্প্রতিক তেল",
+  moneyReceived: "Money received / পাওয়া টাকা",
+  iReceived: "I received this / আমি টাকা পেয়েছি",
+  balanceWithMe: "Balance with me / আমার কাছে বাকি টাকা",
 } as const;
 
 export type RecordStatus = "in_progress" | "submitted" | "verified" | "needs_correction";

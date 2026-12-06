@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
+import { MoneyTab } from "../components/admin/money-tab";
+import { MonthlyTab } from "../components/admin/monthly-tab";
 import { FuelReviewCard, LogReviewCard } from "../components/admin/review-cards";
 import { useReviewQueue, useTodayStatus } from "../components/admin/use-admin-data";
 import { LogoutButton, VehicleLogbookShell } from "../components/vehicle-logbook-shell";
@@ -20,6 +23,7 @@ const authenticatedRoute = getRouteApi("/_authenticated");
 function DashboardPage() {
   const { fullName, role } = authenticatedRoute.useRouteContext();
   const canReview = role === "admin";
+  const [tab, setTab] = useState<"today" | "monthly" | "money">("today");
   const today = useTodayStatus();
   const queue = useReviewQueue();
   const toCheck = queue.data
@@ -37,56 +41,88 @@ function DashboardPage() {
           </span>
         </div>
 
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold">Today · {formatLogDate(istDate())}</h2>
-          {today.error && <p className="text-destructive">Could not load today. Please refresh.</p>}
-          {today.data?.map((v) => (
-            <div
-              key={v.id}
-              className="flex items-center justify-between rounded-xl border border-border p-4"
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="tablist">
+          {(
+            [
+              ["today", "Today"],
+              ["monthly", "Monthly"],
+              ["money", "Money"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`h-10 rounded-md text-sm font-medium ${
+                tab === key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+              }`}
             >
-              <div>
-                <p className="font-medium">🚙 {v.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {!v.log && "Not started yet"}
-                  {v.log?.status === "in_progress" &&
-                    `On the road · started at ${v.log.start_km?.toLocaleString("en-IN")} km`}
-                  {v.log &&
-                    v.log.status !== "in_progress" &&
-                    `${v.log.distance_km ?? 0} km · ${v.log.driver_name}`}
-                </p>
-              </div>
-              <span className="text-2xl">
-                {!v.log ? "⏸️" : v.log.status === "in_progress" ? "🟢" : "✅"}
-              </span>
-            </div>
+              {label}
+              {key === "today" && toCheck > 0 && ` (${toCheck})`}
+            </button>
           ))}
         </div>
 
-        <div className="space-y-3">
-          <h2 className="text-lg font-semibold">
-            Waiting for check{" "}
-            {queue.data && <span className="text-muted-foreground">({toCheck})</span>}
-          </h2>
-          {queue.isLoading && <p className="text-muted-foreground">Loading…</p>}
-          {queue.error && (
-            <p className="text-destructive">Could not load the list. Please refresh.</p>
-          )}
-          {queue.data && toCheck === 0 && queue.data.forgotten.length === 0 && (
-            <p className="rounded-xl border border-border p-4 text-muted-foreground">
-              All caught up. Nothing to check.
-            </p>
-          )}
-          {queue.data?.forgotten.map((l) => (
-            <LogReviewCard key={l.id} log={l} canReview={canReview} />
-          ))}
-          {queue.data?.logs.map((l) => (
-            <LogReviewCard key={l.id} log={l} canReview={canReview} />
-          ))}
-          {queue.data?.fuel.map((f) => (
-            <FuelReviewCard key={f.id} fuel={f} canReview={canReview} />
-          ))}
-        </div>
+        {tab === "monthly" && <MonthlyTab />}
+        {tab === "money" && <MoneyTab canEdit={canReview} />}
+        {tab === "today" && (
+          <>
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold">Today · {formatLogDate(istDate())}</h2>
+              {today.error && (
+                <p className="text-destructive">Could not load today. Please refresh.</p>
+              )}
+              {today.data?.map((v) => (
+                <div
+                  key={v.id}
+                  className="flex items-center justify-between rounded-xl border border-border p-4"
+                >
+                  <div>
+                    <p className="font-medium">🚙 {v.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {!v.log && "Not started yet"}
+                      {v.log?.status === "in_progress" &&
+                        `On the road · started at ${v.log.start_km?.toLocaleString("en-IN")} km`}
+                      {v.log &&
+                        v.log.status !== "in_progress" &&
+                        `${v.log.distance_km ?? 0} km · ${v.log.driver_name}`}
+                    </p>
+                  </div>
+                  <span className="text-2xl">
+                    {!v.log ? "⏸️" : v.log.status === "in_progress" ? "🟢" : "✅"}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-lg font-semibold">
+                Waiting for check{" "}
+                {queue.data && <span className="text-muted-foreground">({toCheck})</span>}
+              </h2>
+              {queue.isLoading && <p className="text-muted-foreground">Loading…</p>}
+              {queue.error && (
+                <p className="text-destructive">Could not load the list. Please refresh.</p>
+              )}
+              {queue.data && toCheck === 0 && queue.data.forgotten.length === 0 && (
+                <p className="rounded-xl border border-border p-4 text-muted-foreground">
+                  All caught up. Nothing to check.
+                </p>
+              )}
+              {queue.data?.forgotten.map((l) => (
+                <LogReviewCard key={l.id} log={l} canReview={canReview} />
+              ))}
+              {queue.data?.logs.map((l) => (
+                <LogReviewCard key={l.id} log={l} canReview={canReview} />
+              ))}
+              {queue.data?.fuel.map((f) => (
+                <FuelReviewCard key={f.id} fuel={f} canReview={canReview} />
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="mt-auto pt-6">
           <LogoutButton label="Log out" />
