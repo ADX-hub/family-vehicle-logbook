@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
+import { CorrectionsList } from "../components/admin/corrections-list";
 import { MoneyTab } from "../components/admin/money-tab";
 import { MonthlyTab } from "../components/admin/monthly-tab";
 import { FuelReviewCard, LogReviewCard } from "../components/admin/review-cards";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 const authenticatedRoute = getRouteApi("/_authenticated");
 
 function DashboardPage() {
-  const { fullName, role } = authenticatedRoute.useRouteContext();
+  const { fullName, role, userId } = authenticatedRoute.useRouteContext();
   const canReview = role === "admin";
   const [tab, setTab] = useState<"today" | "monthly" | "money">("today");
   const today = useTodayStatus();
@@ -69,6 +70,7 @@ function DashboardPage() {
         {tab === "money" && <MoneyTab canEdit={canReview} />}
         {tab === "today" && (
           <>
+            <CorrectionsList userId={userId} canReview={canReview} />
             <div className="space-y-2">
               <h2 className="text-lg font-semibold">Today · {formatLogDate(istDate())}</h2>
               {today.error && (

@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { L, statusLabel } from "../../lib/driver-labels";
 import { formatLogDate } from "../../lib/ist-date";
+import { CorrectionRequest } from "./correction-request";
 import { EndDayForm } from "./end-day-form";
 import type { DayLog } from "./use-driver-day";
 
@@ -39,6 +40,16 @@ export function DayCard({ log, isToday, userId, vehicleId, dailyKmAlert }: Props
       </p>
       {log.status === "needs_correction" && log.edit_reason && (
         <p className="text-sm text-destructive">⚠️ {log.edit_reason}</p>
+      )}
+      {(log.status === "needs_correction" || log.status === "submitted") && (
+        <CorrectionRequest
+          table="daily_logs"
+          targetId={log.id}
+          fields={[
+            { key: "start_km", label: L.startKm, current: log.start_km },
+            { key: "end_km", label: L.endKm, current: log.end_km },
+          ]}
+        />
       )}
       {log.status === "in_progress" && !ending && (
         <button

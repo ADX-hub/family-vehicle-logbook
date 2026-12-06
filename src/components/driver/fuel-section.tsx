@@ -7,6 +7,7 @@ import { cleanDecimal, filledAtFor, pricePerLitre, validateFuel } from "../../li
 import { formatLogDate, istDate } from "../../lib/ist-date";
 import { uploadPhoto } from "../../lib/photo";
 import { explainSaveError } from "../../lib/start-day";
+import { CorrectionRequest } from "./correction-request";
 import { PhotoPicker } from "./photo-picker";
 import { useRecentFuel } from "./use-driver-day";
 
@@ -42,26 +43,36 @@ export function FuelSection(props: Props) {
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">{L.recentFuel}</h2>
           {recent.data.map((f) => (
-            <div
-              key={f.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
-            >
-              <div>
-                <p className="font-medium text-foreground">
-                  {Number(f.litres)} L · ₹{Number(f.amount_inr).toLocaleString("en-IN")}
-                  {f.is_full_tank && " · Full"}
-                </p>
-                <p className="text-muted-foreground">
-                  {formatLogDate(istDate(new Date(f.filled_at)))} ·{" "}
-                  {f.odometer_km.toLocaleString("en-IN")} km
-                </p>
-                {f.status === "needs_correction" && f.edit_reason && (
-                  <p className="text-destructive">⚠️ {f.edit_reason}</p>
-                )}
+            <div key={f.id} className="space-y-2 rounded-lg border border-border px-3 py-2 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium text-foreground">
+                    {Number(f.litres)} L · ₹{Number(f.amount_inr).toLocaleString("en-IN")}
+                    {f.is_full_tank && " · Full"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {formatLogDate(istDate(new Date(f.filled_at)))} ·{" "}
+                    {f.odometer_km.toLocaleString("en-IN")} km
+                  </p>
+                </div>
+                <span className="rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">
+                  {statusLabel(f.status)}
+                </span>
               </div>
-              <span className="rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">
-                {statusLabel(f.status)}
-              </span>
+              {f.status === "needs_correction" && f.edit_reason && (
+                <p className="text-destructive">⚠️ {f.edit_reason}</p>
+              )}
+              {(f.status === "needs_correction" || f.status === "submitted") && (
+                <CorrectionRequest
+                  table="fuel_records"
+                  targetId={f.id}
+                  fields={[
+                    { key: "litres", label: L.litres, current: Number(f.litres) },
+                    { key: "amount_inr", label: L.amount, current: Number(f.amount_inr) },
+                    { key: "odometer_km", label: L.odometer, current: f.odometer_km },
+                  ]}
+                />
+              )}
             </div>
           ))}
         </div>

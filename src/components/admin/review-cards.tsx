@@ -54,7 +54,7 @@ export function LogReviewCard({ log, canReview }: { log: LogRow; canReview: bool
         <PhotoThumb path={log.start_photo_path} label="start photo" />
         <PhotoThumb path={log.end_photo_path} label="end photo" />
       </div>
-      {log.status === "submitted" && (
+      {(log.status === "submitted" || log.status === "needs_correction") && (
         <ReviewActions table="daily_logs" id={log.id} canReview={canReview} />
       )}
     </div>
@@ -90,7 +90,7 @@ export function FuelReviewCard({ fuel, canReview }: { fuel: FuelReviewRow; canRe
         <p className="text-sm text-destructive">Reason: {fuel.edit_reason}</p>
       )}
       <PhotoThumb path={fuel.receipt_photo_path} label="receipt" />
-      {fuel.status === "submitted" && (
+      {(fuel.status === "submitted" || fuel.status === "needs_correction") && (
         <ReviewActions table="fuel_records" id={fuel.id} canReview={canReview} />
       )}
     </div>

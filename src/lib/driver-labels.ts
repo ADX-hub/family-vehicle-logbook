@@ -40,6 +40,11 @@ export const L = {
   recentFuel: "Recent fuel / সাম্প্রতিক তেল",
   moneyReceived: "Money received / পাওয়া টাকা",
   iReceived: "I received this / আমি টাকা পেয়েছি",
+  requestCorrection: "Request correction / সংশোধনের অনুরোধ",
+  reason: "Reason / কারণ",
+  correctValueHint: "Fill only the numbers that are wrong. / শুধু ভুল সংখ্যাগুলো লিখুন।",
+  requestSent: "Request sent, waiting for owner / অনুরোধ পাঠানো হয়েছে, মালিকের অপেক্ষায়",
+  requestRejected: "Request rejected / অনুরোধ বাতিল",
   balanceWithMe: "Balance with me / আমার কাছে বাকি টাকা",
 } as const;
 
