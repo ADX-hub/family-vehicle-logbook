@@ -37,6 +37,9 @@ export function DayCard({ log, isToday, userId, vehicleId, dailyKmAlert }: Props
           </>
         )}
       </p>
+      {log.status === "needs_correction" && log.edit_reason && (
+        <p className="text-sm text-destructive">⚠️ {log.edit_reason}</p>
+      )}
       {log.status === "in_progress" && !ending && (
         <button
           type="button"

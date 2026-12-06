@@ -16,6 +16,7 @@ export type DayLog = {
   start_km: number;
   end_km: number | null;
   status: RecordStatus;
+  edit_reason: string | null;
 };
 
 /** Vehicles this driver may log for. Row Level Security returns only assigned vehicles. */
@@ -44,7 +45,7 @@ export function useRecentDays(vehicleId: string | undefined) {
       const [recent, last] = await Promise.all([
         supabase
           .from("daily_logs")
-          .select("id, log_date, start_km, end_km, status")
+          .select("id, log_date, start_km, end_km, status, edit_reason")
           .eq("vehicle_id", vehicleId!)
           .gte("log_date", yesterday)
           .order("log_date", { ascending: false }),
@@ -103,6 +104,7 @@ export type FuelRow = {
   odometer_km: number;
   is_full_tank: boolean;
   status: RecordStatus;
+  edit_reason: string | null;
 };
 
 /** This driver's last few fuel entries for one vehicle. */
@@ -113,7 +115,7 @@ export function useRecentFuel(vehicleId: string | undefined) {
     queryFn: async (): Promise<FuelRow[]> => {
       const { data, error } = await supabase
         .from("fuel_records")
-        .select("id, filled_at, litres, amount_inr, odometer_km, is_full_tank, status")
+        .select("id, filled_at, litres, amount_inr, odometer_km, is_full_tank, status, edit_reason")
         .eq("vehicle_id", vehicleId!)
         .order("filled_at", { ascending: false })
         .limit(5);

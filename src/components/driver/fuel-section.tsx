@@ -55,6 +55,9 @@ export function FuelSection(props: Props) {
                   {formatLogDate(istDate(new Date(f.filled_at)))} ·{" "}
                   {f.odometer_km.toLocaleString("en-IN")} km
                 </p>
+                {f.status === "needs_correction" && f.edit_reason && (
+                  <p className="text-destructive">⚠️ {f.edit_reason}</p>
+                )}
               </div>
               <span className="rounded-full bg-secondary px-2 py-1 text-xs text-secondary-foreground">
                 {statusLabel(f.status)}

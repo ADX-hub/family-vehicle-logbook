@@ -1,6 +1,9 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 
+import { FuelReviewCard, LogReviewCard } from "../components/admin/review-cards";
+import { useReviewQueue, useTodayStatus } from "../components/admin/use-admin-data";
 import { LogoutButton, VehicleLogbookShell } from "../components/vehicle-logbook-shell";
+import { formatLogDate, istDate } from "../lib/ist-date";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -16,17 +19,78 @@ const authenticatedRoute = getRouteApi("/_authenticated");
 
 function DashboardPage() {
   const { fullName, role } = authenticatedRoute.useRouteContext();
-  const roleLabel = role === "admin" ? "Admin" : "Viewer";
+  const canReview = role === "admin";
+  const today = useTodayStatus();
+  const queue = useReviewQueue();
+  const toCheck = queue.data
+    ? queue.data.logs.filter((l) => l.status === "submitted").length +
+      queue.data.fuel.filter((f) => f.status === "submitted").length
+    : 0;
 
   return (
     <VehicleLogbookShell>
-      <section className="flex flex-1 flex-col items-start justify-center gap-5 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Hello, {fullName}</h1>
-        <p className="rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground">
-          {roleLabel}
-        </p>
-        <p className="text-base text-muted-foreground">Dashboard coming soon</p>
-        <LogoutButton label="Log out" />
+      <section className="flex flex-1 flex-col gap-6 py-6">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Hello, {fullName}</h1>
+          <span className="rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground">
+            {canReview ? "Admin" : "Viewer"}
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          <h2 className="text-lg font-semibold">Today · {formatLogDate(istDate())}</h2>
+          {today.error && <p className="text-destructive">Could not load today. Please refresh.</p>}
+          {today.data?.map((v) => (
+            <div
+              key={v.id}
+              className="flex items-center justify-between rounded-xl border border-border p-4"
+            >
+              <div>
+                <p className="font-medium">🚙 {v.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {!v.log && "Not started yet"}
+                  {v.log?.status === "in_progress" &&
+                    `On the road · started at ${v.log.start_km?.toLocaleString("en-IN")} km`}
+                  {v.log &&
+                    v.log.status !== "in_progress" &&
+                    `${v.log.distance_km ?? 0} km · ${v.log.driver_name}`}
+                </p>
+              </div>
+              <span className="text-2xl">
+                {!v.log ? "⏸️" : v.log.status === "in_progress" ? "🟢" : "✅"}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold">
+            Waiting for check{" "}
+            {queue.data && <span className="text-muted-foreground">({toCheck})</span>}
+          </h2>
+          {queue.isLoading && <p className="text-muted-foreground">Loading…</p>}
+          {queue.error && (
+            <p className="text-destructive">Could not load the list. Please refresh.</p>
+          )}
+          {queue.data && toCheck === 0 && queue.data.forgotten.length === 0 && (
+            <p className="rounded-xl border border-border p-4 text-muted-foreground">
+              All caught up. Nothing to check.
+            </p>
+          )}
+          {queue.data?.forgotten.map((l) => (
+            <LogReviewCard key={l.id} log={l} canReview={canReview} />
+          ))}
+          {queue.data?.logs.map((l) => (
+            <LogReviewCard key={l.id} log={l} canReview={canReview} />
+          ))}
+          {queue.data?.fuel.map((f) => (
+            <FuelReviewCard key={f.id} fuel={f} canReview={canReview} />
+          ))}
+        </div>
+
+        <div className="mt-auto pt-6">
+          <LogoutButton label="Log out" />
+        </div>
       </section>
     </VehicleLogbookShell>
   );
