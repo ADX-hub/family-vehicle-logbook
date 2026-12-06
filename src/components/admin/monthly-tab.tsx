@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "../../integrations/supabase/client";
 import { monthLabel, rupees } from "../../lib/money";
+import { ExportButton } from "./export-button";
 
 type DteRow = {
   vehicle_id: string;
@@ -77,6 +78,29 @@ export function MonthlyTab() {
           </option>
         ))}
       </select>
+
+      <ExportButton
+        month={month}
+        summary={rows.map((r) => ({
+          vehicle_name: r.vehicle_name,
+          total_km: Number(r.total_km ?? 0),
+          operating_days: Number(r.operating_days ?? 0),
+          avg_daily_km: r.avg_daily_km,
+          opening_km: r.opening_km,
+          closing_km: r.closing_km,
+          litres: Number(r.litres ?? 0),
+          fuel_spend_inr: Number(r.fuel_spend_inr ?? 0),
+          avg_price_per_litre: r.avg_price_per_litre,
+          km_per_litre: r.km_per_litre ?? r.dte_km_per_litre,
+          mileage_method:
+            r.km_per_litre !== null
+              ? "Full tank to full tank"
+              : r.dte_km_per_litre !== null
+                ? "DTE readings"
+                : "Not enough data",
+          rupees_per_km: r.rupees_per_km,
+        }))}
+      />
 
       {rows.map((r) => (
         <div key={r.vehicle_id} className="space-y-3 rounded-xl border border-border p-4">
