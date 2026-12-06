@@ -62,17 +62,15 @@ export function FuelSection(props: Props) {
               {f.status === "needs_correction" && f.edit_reason && (
                 <p className="text-destructive">⚠️ {f.edit_reason}</p>
               )}
-              {(f.status === "needs_correction" || f.status === "submitted") && (
-                <CorrectionRequest
-                  table="fuel_records"
-                  targetId={f.id}
-                  fields={[
-                    { key: "litres", label: L.litres, current: Number(f.litres) },
-                    { key: "amount_inr", label: L.amount, current: Number(f.amount_inr) },
-                    { key: "odometer_km", label: L.odometer, current: f.odometer_km },
-                  ]}
-                />
-              )}
+              <CorrectionRequest
+                table="fuel_records"
+                targetId={f.id}
+                fields={[
+                  { key: "litres", label: L.litres, current: Number(f.litres) },
+                  { key: "amount_inr", label: L.amount, current: Number(f.amount_inr) },
+                  { key: "odometer_km", label: L.odometer, current: f.odometer_km },
+                ]}
+              />
             </div>
           ))}
         </div>

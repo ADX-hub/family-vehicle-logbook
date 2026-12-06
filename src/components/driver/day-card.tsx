@@ -41,7 +41,7 @@ export function DayCard({ log, isToday, userId, vehicleId, dailyKmAlert }: Props
       {log.status === "needs_correction" && log.edit_reason && (
         <p className="text-sm text-destructive">⚠️ {log.edit_reason}</p>
       )}
-      {(log.status === "needs_correction" || log.status === "submitted") && (
+      {log.status !== "in_progress" && (
         <CorrectionRequest
           table="daily_logs"
           targetId={log.id}
