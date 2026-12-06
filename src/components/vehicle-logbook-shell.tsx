@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 
 import { supabase } from "../integrations/supabase/client";
 
@@ -17,7 +16,6 @@ export function VehicleLogbookShell({ children }: { children: React.ReactNode })
 
 export function LogoutButton({ label }: { label: string }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState(false);
 
@@ -34,7 +32,9 @@ export function LogoutButton({ label }: { label: string }) {
       return;
     }
 
-    await navigate({ to: "/login", replace: true });
+    // A full reload clears every screen's memory, and also works when the
+    // button is pressed on the login page itself (switched-off account).
+    window.location.replace("/login");
   }
 
   return (
